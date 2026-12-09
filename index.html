@@ -102,7 +102,7 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
 .stars{font-size:38px;color:var(--gd);letter-spacing:6px;text-shadow:0 0 12px rgba(255,225,77,.6);margin:4px 0}
 .stars i{font-style:normal;color:rgba(255,255,255,.15);text-shadow:none}
 .by{margin:10px 0 0;font-weight:700;font-size:15px;letter-spacing:.5px;background:linear-gradient(90deg,var(--gd),var(--mg));-webkit-background-clip:text;background-clip:text;color:transparent}
-.big2{font-size:24px}.cred{text-align:center;display:flex;flex-direction:column;gap:6px;max-width:520px;width:100%;margin:0 auto}
+.ver{margin:4px 0 0;font-size:12px;color:var(--dim)}.big2{font-size:24px}.cred{text-align:center;display:flex;flex-direction:column;gap:6px;max-width:520px;width:100%;margin:0 auto}
 .cred .list{margin-top:18px;text-align:left}.cred .switch span{color:var(--dim)}
 .ico{width:48px;height:48px;object-fit:contain}
 .sheet{position:fixed;left:8px;right:8px;z-index:5;background:rgba(10,13,31,.97);border:1px solid rgba(62,240,255,.35);border-radius:18px;padding:8px 8px 10px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
@@ -113,7 +113,7 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
 .cards button{min-height:0;padding:5px 3px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;border-width:1.5px;border-radius:12px}
 .cards img{width:44px;height:44px}.cards b{font-size:12px;line-height:1.1;text-align:center;min-height:2.2em;display:flex;align-items:center}.cards .pr{color:var(--gd);font-size:14px}
 .cards small{display:none}
-.cards button.off{opacity:.45}
+.cards button.off{opacity:.45}.cards button{touch-action:manipulation;transition:none}.cards button:active{transform:none}.cards button.press{background:#1a2246;transform:scale(.95)}
 .threats{display:flex;flex-direction:column;gap:8px;margin:12px 0;text-align:left}
 .threats div{padding:10px 12px;border-radius:12px;background:rgba(255,62,165,.08);border:1px solid rgba(255,62,165,.35)}
 .threats b{color:var(--mg)}.threats span{display:block;font-size:13px;color:var(--dim)}
@@ -151,7 +151,7 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
 <!-- accueil -->
 <section class="scr home" id="sHome">
   <div class="top"><span class="cr" id="hCr">✦ 0</span><span class="cr" style="color:var(--cy)" id="hBest">Niveau 1</span></div>
-  <div><h1>Fusion<span>Néon</span></h1><p class="tag">Fusionne tes robots. Termine chaque niveau pour débloquer le suivant.</p><p class="by">Créé par Alexis</p></div>
+  <div><h1>Fusion<span>Néon</span></h1><p class="tag">Fusionne tes robots. Termine chaque niveau pour débloquer le suivant.</p><p class="by">Créé par Alexis</p><p class="ver">Version 5.2</p></div>
   <div class="menu">
     <button class="play" id="bPlay">Jouer</button>
     <button data-go="sLvl" style="grid-column:1/-1">Choisir un niveau</button>
@@ -214,7 +214,7 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
     <div class="switch"><b>Effets sonores</b><button id="tSnd" class="on">Activés</button></div>
     <div class="switch"><b>Vitesse au départ</b><button id="tSpd">x1</button></div>
     <div class="switch"><b>Effacer toute la progression</b><button id="tReset" class="danger">Effacer</button></div>
-    <p class="note">Ta progression est enregistrée sur ce téléphone. Version 5.0. Créé par Alexis.</p>
+    <p class="note">Ta progression est enregistrée sur ce téléphone. Version 5.2. Créé par Alexis.</p>
   </div></section>
 
 <!-- fenêtres -->
@@ -477,7 +477,12 @@ function renderShop(){if(!G||!shopOpen())return;const L=G.L;
    return`<button data-k="${k}" style="border-color:${t.c}66"><img alt="" src="${PORT[k]}" style="${u?'':'filter:grayscale(1) brightness(.5)'}"><b>${t.n.replace('Lance-r','R').replace('Lance-f','F')}</b><span class="pr"></span></button>`}).join('')}
   for(const b of $('shopCards').children){const k=b.dataset.k,t=TT[k],u=t.from<=L,c=u?price(k):0,txt=u?'◆ '+fmt(c):'Niv. '+t.from,dis=!u||G.coins<c;
     const pr=b.querySelector('.pr');if(pr.textContent!==txt)pr.textContent=txt;b.classList.toggle('off',dis)}}
-$('shopCards').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){audio();buy(b.dataset.k,G&&G.tgt)}});
+let shopDown=null;
+$('shopCards').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-k]');shopDown=b?b.dataset.k:null;if(b){e.preventDefault();b.classList.add('press')}});
+$('shopCards').addEventListener('pointerup',e=>{const b=e.target.closest('button[data-k]')||document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-k]');
+  document.querySelectorAll('#shopCards .press').forEach(x=>x.classList.remove('press'));if(b&&b.dataset.k===shopDown){audio();buy(b.dataset.k,G&&G.tgt)}shopDown=null});
+$('shopCards').addEventListener('pointercancel',()=>{shopDown=null;document.querySelectorAll('#shopCards .press').forEach(x=>x.classList.remove('press'))});
+$('shopCards').addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('button[data-k]');if(b)buy(b.dataset.k,G&&G.tgt)}});
 $('shopX').onclick=()=>closeShop();
 function sell(i){const t=G.grid[i];if(!t)return;const v=sellV(t);G.coins+=v;G.grid[i]=null;toast(`Vendu +◆ ${fmt(v)}`);snd(240,.08,'triangle',.05,160)}
 const cellXY=i=>({x:gx+(i%COLS)*cell+cell/2,y:gy+Math.floor(i/COLS)*cell+cell/2});
@@ -678,7 +683,10 @@ let last=0,saveT=0;function loop(now){const dt=Math.min(.05,(now-(last||now))/10
   draw(now,dt);requestAnimationFrame(loop)}
 portraits();relayout();go('sHome');requestAnimationFrame(loop);
 if(document.fonts)document.fonts.ready.then(()=>{portraits()});
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){
+  const had=!!navigator.serviceWorker.controller;let rl=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&state!=='play'){rl=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})}
 if(location.search.includes('dev'))window.__fn=()=>({G,S,cost,price,buy,buyLvl,sell,update,start,finish,brief,get state(){return state}});
 }
 </script>
