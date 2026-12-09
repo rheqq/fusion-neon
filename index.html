@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Fusion Néon</title>
-<meta name="claude:search" content="Fusion Néon est un jeu de défense à fusion pour iPhone, en style néon épuré. On achète des tourelles géométriques, on en fusionne deux identiques pour en créer une plus puissante, et on repousse 500 vagues d'ennemis blindés, rapides, diviseurs et soigneurs, avec un boss toutes les 10 vagues. Menu d'accueil, trois difficultés, améliorations permanentes, arsenal de cinq tourelles, succès, statistiques et récompense du jour. Genre merge defense, tower defense.">
+<meta name="claude:search" content="Fusion Néon est un jeu de défense à fusion pour iPhone, en style néon épuré. On achète des tourelles géométriques, on en fusionne deux identiques pour en créer une plus puissante, et on termine une campagne de 20 niveaux à débloquer un par un, face à des ennemis blindés, rapides, diviseurs et soigneurs et des boss. Menu d'accueil, sélection de niveau avec étoiles, améliorations permanentes, arsenal de cinq canons, succès, statistiques et récompense du jour. Genre merge defense, tower defense.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #probe{position:fixed;top:0;left:0;padding-top:var(--st);padding-bottom:var(--sb);visibility:hidden;pointer-events:none}
 button{font:700 16px/1.1 "Chakra Petch",system-ui,sans-serif;color:var(--ink);border-radius:14px;min-height:48px;cursor:pointer;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);transition:transform .08s}
+  background:#0c1024;border:1px solid rgba(255,255,255,.16);transition:transform .08s}
 button:active{transform:scale(.97)}
 button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 button[disabled]{opacity:.4}
@@ -95,6 +95,12 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
 .ghost{width:100%;margin-top:10px}
 .kv{display:flex;justify-content:center;gap:22px;margin:14px 0}
 .kv b{display:block;font-size:30px;line-height:1}.kv span{font-size:13px;color:var(--dim)}
+.lvls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:520px;width:100%;margin:0 auto}
+.lvls button{min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:22px;padding:6px 0}
+.lvls button small{font-size:13px;color:var(--gd);letter-spacing:1px}
+.lvls button.cur{border-color:var(--cy);box-shadow:0 0 14px rgba(62,240,255,.35)}
+.stars{font-size:38px;color:var(--gd);letter-spacing:6px;text-shadow:0 0 12px rgba(255,225,77,.6);margin:4px 0}
+.stars i{font-style:normal;color:rgba(255,255,255,.15);text-shadow:none}
 .diff{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .diff button{text-align:left;padding:12px 14px;min-height:64px}
 .diff button span{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:3px}
@@ -114,15 +120,16 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
 <div class="prog game"><i id="pg"></i></div>
 <div class="toast" id="toast"></div>
 <div class="bar game"><button class="sm" id="pause" aria-label="Pause">❚❚</button>
-  <button id="buy">Tourelle<small id="cost">◆ 8</small></button>
+  <button id="buy">Acheter un canon<small id="cost">◆ 8</small></button>
   <button class="sm" id="spd" aria-label="Vitesse">x1</button></div>
 
 <!-- accueil -->
 <section class="scr home" id="sHome">
-  <div class="top"><span class="cr" id="hCr">✦ 0</span><span class="cr" style="color:var(--cy)" id="hBest">Record : vague 0</span></div>
-  <div><h1>Fusion<span>Néon</span></h1><p class="tag">Fusionne tes tourelles. Tiens 500 vagues.</p></div>
+  <div class="top"><span class="cr" id="hCr">✦ 0</span><span class="cr" style="color:var(--cy)" id="hBest">Niveau 1</span></div>
+  <div><h1>Fusion<span>Néon</span></h1><p class="tag">Fusionne tes canons. Termine chaque niveau pour débloquer le suivant.</p></div>
   <div class="menu">
     <button class="play" id="bPlay">Jouer</button>
+    <button data-go="sLvl" style="grid-column:1/-1">Choisir un niveau</button>
     <button id="daily" class="hide" style="grid-column:1/-1">Récompense du jour</button>
     <button data-go="sUp">Améliorations</button>
     <button data-go="sArs">Arsenal</button>
@@ -133,12 +140,16 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
   </div>
 </section>
 
+<section class="scr hide" id="sLvl"><div class="top"><button class="back" data-go="sHome" aria-label="Retour">‹</button><h2>Niveaux</h2><span class="cr" id="starTot">★ 0</span></div>
+  <p class="note">Termine un niveau pour débloquer le suivant. 3 étoiles si tu ne perds aucune vie, 2 si tu en gardes au moins la moitié.</p>
+  <div class="lvls" id="lvlList"></div></section>
+
 <section class="scr hide" id="sUp"><div class="top"><button class="back" data-go="sHome" aria-label="Retour">‹</button><h2>Améliorations</h2><span class="cr" data-cr>✦ 0</span></div>
   <p class="note">Elles s'appliquent à toutes tes parties. Gagne des cristaux en jouant, en réussissant des succès et avec la récompense du jour.</p>
   <div class="list" id="upList"></div></section>
 
 <section class="scr hide" id="sArs"><div class="top"><button class="back" data-go="sHome" aria-label="Retour">‹</button><h2>Arsenal</h2><span class="cr" data-cr>✦ 0</span></div>
-  <p class="note">Débloque des tourelles et choisis jusqu'à 3 types dans ton deck. Moins de types, plus de fusions ; plus de types, plus de tactique.</p>
+  <p class="note">Chaque achat te donne un canon au hasard parmi les types débloqués. Seuls deux canons du même type et du même niveau peuvent fusionner. Renforce chaque type ici.</p>
   <div class="list" id="arsList"></div></section>
 
 <section class="scr hide" id="sAch"><div class="top"><button class="back" data-go="sHome" aria-label="Retour">‹</button><h2>Succès</h2><span class="cr" data-cr>✦ 0</span></div>
@@ -149,12 +160,12 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
 
 <section class="scr hide" id="sHow"><div class="top"><button class="back" data-go="sHome" aria-label="Retour">‹</button><h2>Comment jouer</h2></div>
   <div class="how">
-    <div><i>1</i><p><b>Achète</b> des tourelles avec le bouton du bas, ou en touchant une case vide. Elles tirent toutes seules.</p></div>
-    <div><i>2</i><p><b>Fusionne</b> en glissant une tourelle sur une autre du même type et du même niveau. Elle passe au niveau suivant et devient deux fois plus forte.</p></div>
-    <div><i>3</i><p><b>Vends</b> une tourelle en la glissant au-dessus de la ligne rose, pour libérer de la place.</p></div>
-    <div><i>4</i><p>Chaque ennemi qui touche la ligne rose te coûte des <b>vies</b>. Les boss arrivent toutes les 10 vagues et invoquent des renforts.</p></div>
+    <div><i>1</i><p><b>Achète</b> des canons avec le bouton du bas, ou en touchant une case vide. Le type est tiré au hasard, et chaque achat coûte plus cher que le précédent.</p></div>
+    <div><i>2</i><p><b>Fusionne</b> en glissant un canon sur un autre du même type et du même niveau. Il passe au niveau suivant et devient deux fois plus fort.</p></div>
+    <div><i>3</i><p><b>Vends</b> un canon en le glissant au-dessus de la ligne rose, pour libérer de la place.</p></div>
+    <div><i>4</i><p>Chaque ennemi qui touche la ligne rose te coûte des <b>vies</b>. Un boss arrive toutes les 5 vagues et à la fin de chaque niveau, et il invoque des renforts.</p></div>
     <div><i>5</i><p>Attention aux <b>blindés</b> (carrés orange, résistent aux dégâts), aux <b>diviseurs</b> (se scindent en deux) et aux <b>soigneurs</b> (croix verte, soignent leurs voisins).</p></div>
-    <div><i>6</i><p>À la fin de la partie, tes <b>cristaux</b> servent aux améliorations et à l'arsenal. Les modes Difficile et Cauchemar en rapportent plus.</p></div>
+    <div><i>6</i><p>Survis à toutes les vagues pour <b>réussir le niveau</b> et débloquer le suivant. Tes <b>cristaux</b> servent aux améliorations et à l'arsenal : rejoue les niveaux réussis pour en gagner plus.</p></div>
     <button class="big" data-go="sHome">Compris</button>
   </div></section>
 
@@ -163,50 +174,47 @@ h1 span{display:block;color:var(--mg);text-shadow:0 0 20px rgba(255,62,165,.7)}
     <div class="switch"><b>Effets sonores</b><button id="tSnd" class="on">Activés</button></div>
     <div class="switch"><b>Vitesse au départ</b><button id="tSpd">x1</button></div>
     <div class="switch"><b>Effacer toute la progression</b><button id="tReset" class="danger">Effacer</button></div>
-    <p class="note">Ta progression est enregistrée sur ce téléphone. Version 2.0.</p>
+    <p class="note">Ta progression est enregistrée sur ce téléphone. Version 3.0.</p>
   </div></section>
 
 <!-- fenêtres -->
-<div class="mod hide" id="mDiff"><div class="card"><h2>Difficulté</h2><p>Plus c'est dur, plus tu gagnes de cristaux.</p><div class="diff" id="diffList"></div>
-  <button class="ghost" id="diffBack">Annuler</button></div></div>
 
 <div class="mod hide" id="mPause"><div class="card"><h2>Pause</h2><p id="pInfo"></p>
   <button class="big" id="resume">Reprendre</button><button class="ghost" id="restart">Recommencer</button><button class="alt" id="quit">Abandonner</button></div></div>
 
 <div class="mod hide" id="mEnd"><div class="card"><h2 id="eT">Base détruite</h2><p id="eD"></p>
+  <div class="stars" id="eS"></div>
   <div class="kv"><div><b id="eW">0</b><span>Vague</span></div><div><b class="cr" id="eC">+0</b><span>Cristaux</span></div><div><b id="eK">0</b><span>Ennemis</span></div></div>
   <p id="eRec"></p>
-  <button class="big" id="again">Rejouer</button><button class="ghost" id="endUp">Améliorations</button><button class="alt" id="endHome">Accueil</button></div></div>
+  <button class="big" id="next">Niveau suivant</button><button class="ghost" id="again">Rejouer</button><button class="ghost" id="endUp">Améliorations</button><button class="alt" id="endHome">Accueil</button></div></div>
 
 <div class="mod hide" id="mMsg"><div class="card"><h2 id="msgT"></h2><p id="msgP"></p><button class="big" id="msgOk">Super</button></div></div>
 
 <script>
 {
 const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
-const MAXW=500,COLS=5,ROWS=3;
+const COLS=5,ROWS=3;
 /* ---------- types ---------- */
 const TT={
- laser:{n:'Laser',c:'#3ef0ff',m:1,r:1.6,cost:0,d:"Tir rapide sur l'ennemi le plus avancé."},
- canon:{n:'Canon',c:'#ffb13e',m:1.3,r:.7,cost:40,d:'Obus explosif : dégâts de zone autour de la cible.'},
- givre:{n:'Givre',c:'#9fd8ff',m:.55,r:1.3,cost:90,d:'Ralentit fortement les ennemis touchés.'},
- eclair:{n:'Éclair',c:'#d58cff',m:.5,r:1.1,cost:160,d:'Arc électrique qui touche 3 ennemis à la suite.'},
- sniper:{n:'Sniper',c:'#7dff9a',m:4.2,r:.33,cost:280,d:"Vise l'ennemi le plus résistant et ignore l'armure."}};
-const DIFF={n:{n:'Normal',hp:1,sp:1,cr:1,lv:0,req:null,d:'Pour apprendre et progresser.'},
- h:{n:'Difficile',hp:2.6,sp:1.15,cr:1.7,lv:-3,req:['n',50],d:'Ennemis 2,6× plus résistants. Cristaux ×1,7.'},
- c:{n:'Cauchemar',hp:7,sp:1.3,cr:2.8,lv:-5,req:['h',100],d:'Ennemis 7× plus résistants et plus rapides. Cristaux ×2,8.'}};
+ laser:{n:'Laser',c:'#3ef0ff',m:1,r:1.6,from:1,d:"Tir rapide sur l'ennemi le plus avancé."},
+ canon:{n:'Canon',c:'#ffb13e',m:1.25,r:.7,from:1,d:'Obus explosif : dégâts de zone autour de la cible.'},
+ givre:{n:'Givre',c:'#9fd8ff',m:.55,r:1.3,from:2,d:'Ralentit fortement les ennemis touchés.'},
+ eclair:{n:'Éclair',c:'#d58cff',m:.5,r:1.1,from:4,d:'Arc électrique qui touche 3 ennemis à la suite.'},
+ sniper:{n:'Sniper',c:'#7dff9a',m:4.2,r:.33,from:6,d:"Vise l'ennemi le plus résistant et ignore l'armure."}};
+const NL=20,nW=L=>10+2*(L-1);
 /* ---------- save ---------- */
-const def=()=>({v:2,cr:0,unl:{laser:true},deck:['laser'],up:{dmg:0,rate:0,hp:0,loot:0,start:0,crit:0},best:{n:0,h:0,c:0},
-  st:{kills:0,bosses:0,merges:0,runs:0,maxLvl:0,time:0,earned:0},ach:{},daily:{last:'',streak:0},snd:true,spd:1,seenHow:false});
+const def=()=>({v:3,cr:0,unl:1,stars:{},ars:{laser:0,canon:0,givre:0,eclair:0,sniper:0},up:{dmg:0,rate:0,hp:0,loot:0,start:0,crit:0},
+  st:{kills:0,bosses:0,merges:0,runs:0,maxLvl:0,time:0,earned:0,wins:0},ach:{},daily:{last:'',streak:0},snd:true,spd:1,seenHow:false});
 let S=def();
 try{const o=JSON.parse(localStorage.getItem('fusion-neon')||'null');if(o){
-  if(o.v!==2){S.cr=o.cr||0;S.best.n=o.best||0;Object.assign(S.up,o.up||{});if(o.frost)S.unl.givre=true;if(o.bolt)S.unl.eclair=true;S.seenHow=true}
-  else{S=Object.assign(def(),o);for(const k of ['up','best','st','daily'])S[k]=Object.assign(def()[k],o[k])}}}catch(e){}
+  if(o.v===3){S=Object.assign(def(),o);for(const k of ['up','st','daily','ars'])S[k]=Object.assign(def()[k],o[k])}
+  else{S.cr=o.cr||0;Object.assign(S.up,o.up||{});if(o.st)Object.assign(S.st,o.st);if(o.daily)Object.assign(S.daily,o.daily);if(o.snd===false)S.snd=false;S.seenHow=!!o.seenHow}}}catch(e){}
 const save=()=>{try{localStorage.setItem('fusion-neon',JSON.stringify(S))}catch(e){}};
 /* ---------- helpers ---------- */
 const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid'];
 function fmt(n){n=Math.floor(n);if(n<1000)return String(n);let i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+SUF[i]}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const bestAll=()=>Math.max(S.best.n,S.best.h,S.best.c);
+const starTot=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);const done=()=>S.unl-1;
 /* ---------- upgrades ---------- */
 const UPS=[
  {k:'dmg',n:'Puissance',d:l=>`+15 % de dégâts · total +${l*15} %`,max:60,c:l=>Math.ceil(12*1.22**l)},
@@ -217,14 +225,13 @@ const UPS=[
  {k:'start',n:'Capital',d:l=>`+25 pièces au départ · total ${20+l*25}`,max:20,c:l=>Math.ceil(10*1.3**l)}];
 /* ---------- achievements ---------- */
 const ACH=[];
-[10,25,50,100,200,300,400,500].forEach((w,i)=>ACH.push({id:'w'+w,n:`Vague ${w}`,d:`Atteindre la vague ${w}.`,r:[20,40,80,150,300,500,800,1500][i],p:()=>bestAll()/w}));
-[5,10,20,30].forEach((l,i)=>ACH.push({id:'l'+l,n:`Niveau ${l}`,d:`Fusionner une tourelle jusqu'au niveau ${l}.`,r:[15,60,200,500][i],p:()=>S.st.maxLvl/l}));
+[1,3,5,8,10,15,20].forEach((l,i)=>ACH.push({id:'v'+l,n:`Niveau ${l} réussi`,d:`Terminer le niveau ${l}.`,r:[20,50,100,200,300,600,1500][i],p:()=>done()/l}));
+[15,30,45,60].forEach((t,i)=>ACH.push({id:'s'+t,n:`${t} étoiles`,d:`Gagner ${t} étoiles au total.`,r:[60,150,400,1000][i],p:()=>starTot()/t}));
+[5,10,15,20].forEach((l,i)=>ACH.push({id:'l'+l,n:`Canon niveau ${l}`,d:`Fusionner un canon jusqu'au niveau ${l}.`,r:[15,60,200,500][i],p:()=>S.st.maxLvl/l}));
 [1,10,50].forEach((b,i)=>ACH.push({id:'b'+b,n:b===1?'Premier boss':`${b} boss`,d:`Vaincre ${b} boss au total.`,r:[25,100,400][i],p:()=>S.st.bosses/b}));
 [1000,25000].forEach((k,i)=>ACH.push({id:'k'+k,n:`${fmt(k)} ennemis`,d:`Détruire ${fmt(k)} ennemis au total.`,r:[50,300][i],p:()=>S.st.kills/k}));
 [100,1000].forEach((m,i)=>ACH.push({id:'m'+m,n:`${m} fusions`,d:`Réaliser ${m} fusions au total.`,r:[40,250][i],p:()=>S.st.merges/m}));
-ACH.push({id:'all',n:'Arsenal complet',d:'Débloquer les 5 tourelles.',r:300,p:()=>Object.keys(TT).filter(k=>S.unl[k]).length/5});
-ACH.push({id:'hard',n:'Sans peur',d:'Atteindre la vague 50 en Difficile.',r:250,p:()=>S.best.h/50});
-ACH.push({id:'night',n:'Cauchemar vaincu',d:'Atteindre la vague 100 en Cauchemar.',r:1000,p:()=>S.best.c/100});
+ACH.push({id:'ars',n:'Maître armurier',d:'Monter un type de canon au niveau 10 dans l\'arsenal.',r:300,p:()=>Math.max(...Object.values(S.ars))/10});
 const achReady=()=>ACH.filter(a=>a.p()>=1&&!S.ach[a.id]).length;
 /* ---------- sound ---------- */
 let ac=null;function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
@@ -238,19 +245,19 @@ function layout(){DPR=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight
   cell=Math.min((W-24)/COLS,78,(H*.34)/ROWS);gx=(W-cell*COLS)/2;gy=H-sb-10-48-14-cell*ROWS;lineY=gy-14;fieldTop=st+58}
 addEventListener('resize',layout);
 /* ---------- screens ---------- */
-const SCR=['sHome','sUp','sArs','sAch','sStat','sHow','sSet'];
-let state='menu',G=null,speed=1,paused=false,curDiff='n';
+const SCR=['sHome','sLvl','sUp','sArs','sAch','sStat','sHow','sSet'];
+let state='menu',G=null,speed=1,paused=false,curL=1;
 function go(id){SCR.forEach(s=>$(s).classList.toggle('hide',s!==id));state='menu';document.body.classList.remove('playing');
-  ({sHome:renderHome,sUp:renderUp,sArs:renderArs,sAch:renderAch,sStat:renderStat,sSet:renderSet}[id]||(()=>{}))();
+  ({sHome:renderHome,sLvl:renderLvl,sUp:renderUp,sArs:renderArs,sAch:renderAch,sStat:renderStat,sSet:renderSet}[id]||(()=>{}))();
   document.querySelectorAll('[data-cr]').forEach(e=>e.textContent='✦ '+fmt(S.cr))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){audio();snd(600,.05,'triangle',.04);go(b.dataset.go)}});
 const showM=(id,on)=>$(id).classList.toggle('hide',!on);
 function msg(t,p){$('msgT').textContent=t;$('msgP').textContent=p;showM('mMsg',true)}
 $('msgOk').onclick=()=>{showM('mMsg',false);renderHome()};
-function renderHome(){$('hCr').textContent='✦ '+fmt(S.cr);$('hBest').textContent='Record : vague '+bestAll();
+function renderHome(){$('hCr').textContent='✦ '+fmt(S.cr);$('hBest').textContent=S.unl>NL?'Campagne terminée':'Niveau '+S.unl;$('bPlay').textContent=S.unl>NL?'Rejouer le niveau '+NL:'Jouer · niveau '+Math.min(S.unl,NL);
   $('daily').classList.toggle('hide',S.daily.last===today());$('achDot').classList.toggle('hide',!achReady())}
 $('daily').onclick=()=>{audio();const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
-  S.daily.streak=S.daily.last===ys?S.daily.streak+1:1;S.daily.last=today();const r=Math.round((30+bestAll()*2)*Math.min(3,1+(S.daily.streak-1)*.25));
+  S.daily.streak=S.daily.last===ys?S.daily.streak+1:1;S.daily.last=today();const r=Math.round((30+done()*15)*Math.min(3,1+(S.daily.streak-1)*.25));
   S.cr+=r;save();snd(880,.3,'triangle',.07,1760);msg('Récompense du jour',`+${fmt(r)} cristaux. Série : ${S.daily.streak} jour${S.daily.streak>1?'s':''}. Reviens demain pour un bonus plus gros.`)};
 function shape(n,col){const pts=[...Array(n)].map((_,i)=>{const a=-Math.PI/2+i*6.283/n;return(20+Math.cos(a)*13).toFixed(1)+','+(20+Math.sin(a)*13).toFixed(1)}).join(' ');
   return`<svg class="ico" viewBox="0 0 40 40"><polygon points="${pts}" fill="${col}22" stroke="${col}" stroke-width="2.5"/></svg>`}
@@ -260,14 +267,17 @@ function renderUp(){$('upList').innerHTML=UPS.map((u,i)=>{const l=S.up[u.k],m=l>
   <div class="meter"><i style="width:${l/u.max*100}%"></i></div></div>`}).join('')}
 $('upList').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;const u=UPS.find(x=>x.k===b.dataset.u),c=u.c(S.up[u.k]);
   if(S.cr>=c&&S.up[u.k]<u.max){S.cr-=c;S.up[u.k]++;save();snd(880,.1,'triangle',.06,1320)}go('sUp')});
-function renderArs(){$('arsList').innerHTML=Object.entries(TT).map(([k,t],i)=>{const u=S.unl[k],inD=S.deck.includes(k);
-  const btn=!u?`<button class="buy" data-a="${k}" ${S.cr<t.cost?'disabled':''}>✦ ${t.cost}</button>`:`<button data-d="${k}" class="${inD?'on':''}">${inD?'Dans le deck':'Ajouter'}</button>`;
-  return`<div class="row ${inD?'done':''}">${shape([3,4,5,6,8][i],t.c)}<div class="txt"><b>${t.n}</b><span>${t.d}</span></div>${btn}</div>`}).join('')}
-$('arsList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.a){const k=b.dataset.a;if(S.cr>=TT[k].cost){S.cr-=TT[k].cost;S.unl[k]=true;if(S.deck.length<3)S.deck.push(k);save();snd(1100,.2,'triangle',.07,1650)}}
-  if(b.dataset.d){const k=b.dataset.d,i=S.deck.indexOf(k);if(i>=0){if(S.deck.length>1)S.deck.splice(i,1);else toast('Garde au moins 1 tourelle')}
-    else{if(S.deck.length>=3)S.deck.shift();S.deck.push(k)}save();snd(500,.05,'triangle',.04)}
-  go('sArs')});
+const arsC=l=>Math.ceil(20*1.4**l);
+function renderArs(){$('arsList').innerHTML=Object.entries(TT).map(([k,t],i)=>{const u=S.unl>=t.from,l=S.ars[k],m=l>=20,c=arsC(l);
+  const btn=!u?`<button disabled>Niveau ${t.from}</button>`:`<button class="buy" data-a="${k}" ${m||S.cr<c?'disabled':''}>${m?'Max':'✦ '+fmt(c)}</button>`;
+  return`<div class="row">${shape([3,4,5,6,8][i],t.c)}<div class="txt"><b>${t.n} · niv. ${l}/20</b><span>${t.d} ${u?`Dégâts +${l*20} %.`:`Apparaît à partir du niveau ${t.from}.`}</span></div>${btn}
+  <div class="meter"><i style="width:${l/20*100}%"></i></div></div>`}).join('')}
+$('arsList').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const k=b.dataset.a,c=arsC(S.ars[k]);
+  if(S.cr>=c&&S.ars[k]<20){S.cr-=c;S.ars[k]++;save();snd(1100,.15,'triangle',.07,1650)}go('sArs')});
+function renderLvl(){$('starTot').textContent='★ '+starTot()+' / '+NL*3;
+  $('lvlList').innerHTML=[...Array(NL)].map((_,i)=>{const L=i+1,lock=L>S.unl,st=S.stars[L]||0;
+   return`<button data-l="${L}" ${lock?'disabled':''} class="${L===S.unl?'cur':''}">${lock?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':L}<small>${lock?'':'★'.repeat(st)+'☆'.repeat(3-st)}</small></button>`}).join('')}
+$('lvlList').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b){audio();start(+b.dataset.l)}});
 function renderAch(){$('achList').innerHTML=ACH.map(a=>{const p=Math.min(1,a.p()),got=S.ach[a.id];
   const btn=got?'<button disabled>Reçu</button>':p>=1?`<button class="claim" data-c="${a.id}">+${a.r} ✦</button>`:`<button disabled>${Math.floor(p*100)} %</button>`;
   return`<div class="row ${p>=1?'done':''}">${shape(p>=1?6:3,p>=1?'#ffe14d':'#8a93b8')}<div class="txt"><b>${a.n}</b><span>${a.d} Récompense : ${a.r} cristaux.</span></div>${btn}
@@ -275,49 +285,45 @@ function renderAch(){$('achList').innerHTML=ACH.map(a=>{const p=Math.min(1,a.p()
 $('achList').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const a=ACH.find(x=>x.id===b.dataset.c);
   if(a&&a.p()>=1&&!S.ach[a.id]){S.ach[a.id]=true;S.cr+=a.r;save();snd(990,.25,'triangle',.07,1980)}go('sAch')});
 function renderStat(){const s=S.st,h=Math.floor(s.time/3600),m=Math.floor(s.time%3600/60);
-  const L=[['Record Normal','vague '+S.best.n],['Record Difficile','vague '+S.best.h],['Record Cauchemar','vague '+S.best.c],['Parties jouées',s.runs],
+  const L=[['Niveaux réussis',done()+' / '+NL],['Étoiles',starTot()+' / '+NL*3],['Parties jouées',s.runs],['Victoires',s.wins],
    ['Ennemis détruits',fmt(s.kills)],['Boss vaincus',s.bosses],['Fusions',fmt(s.merges)],['Plus haut niveau',s.maxLvl],
-   ['Temps de jeu',h?`${h} h ${m} min`:`${m} min`],['Cristaux gagnés',fmt(s.earned)],['Série quotidienne',S.daily.streak+' j'],['Succès',ACH.filter(a=>S.ach[a.id]).length+' / '+ACH.length]];
+   ['Temps de jeu',h?`${h} h ${m} min`:`${m} min`],['Cristaux gagnés',fmt(s.earned)],['Succès',ACH.filter(a=>S.ach[a.id]).length+' / '+ACH.length]];
   $('statList').innerHTML=L.map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}
 function renderSet(){$('tSnd').textContent=S.snd?'Activés':'Coupés';$('tSnd').className=S.snd?'on':'';$('tSpd').textContent='x'+S.spd;$('tReset').textContent='Effacer'}
 $('tSnd').onclick=()=>{S.snd=!S.snd;save();audio();snd(700,.08,'triangle',.05);renderSet()};
 $('tSpd').onclick=()=>{S.spd=S.spd%3+1;save();renderSet()};
 $('tReset').onclick=e=>{if(e.target.textContent!=='Sûr ? Touche encore'){e.target.textContent='Sûr ? Touche encore';return}S=def();save();go('sHome')};
 /* ---------- difficulty ---------- */
-$('bPlay').onclick=()=>{audio();if(!S.seenHow){S.seenHow=true;save();go('sHow');return}
-  $('diffList').innerHTML=Object.entries(DIFF).map(([k,d])=>{const ok=!d.req||S.best[d.req[0]]>=d.req[1];
-   return`<button data-df="${k}" ${ok?'':'disabled'}>${d.n} · record ${S.best[k]}<span>${ok?d.d:`Bloqué : atteins la vague ${d.req[1]} en ${DIFF[d.req[0]].n}.`}</span></button>`}).join('');
-  showM('mDiff',true)};
-$('diffList').addEventListener('click',e=>{const b=e.target.closest('button[data-df]');if(b){showM('mDiff',false);start(b.dataset.df)}});
-$('diffBack').onclick=()=>showM('mDiff',false);
+$('bPlay').onclick=()=>{audio();if(!S.seenHow){S.seenHow=true;save();go('sHow');return}start(Math.min(S.unl,NL))};
 /* ---------- game ---------- */
-const g=w=>1.075**(w-1);
-function start(df){curDiff=df;const D=DIFF[df];G={wave:1,lives:Math.max(3,10+S.up.hp*2+D.lv),coins:20+S.up.start*25,grid:Array(COLS*ROWS).fill(null),en:[],fx:[],beams:[],
-  toSpawn:0,total:1,spawnT:0,breakT:1.5,bosses:0,kills:0,merges:0,drag:null,shake:0,t:0};
+const g=w=>1.08**(w-1);
+function start(L){curL=L;G={L,nw:nW(L),wave:1,lives:10+S.up.hp*2,coins:Math.ceil((20+S.up.start*25)*1.15**(L-1)),grid:Array(COLS*ROWS).fill(null),en:[],fx:[],beams:[],
+  toSpawn:0,total:1,spawnT:0,breakT:1.5,bosses:0,kills:0,merges:0,buys:0,drag:null,shake:0,t:0};
   speed=S.spd;$('spd').textContent='x'+speed;state='play';paused=false;SCR.forEach(s=>$(s).classList.add('hide'));['mEnd','mPause'].forEach(m=>showM(m,false));
   document.body.classList.add('playing');S.st.runs++;save();startWave();snd(440,.2,'triangle',.06,880)}
-function startWave(){const w=G.wave;G.boss=w%10===0;G.toSpawn=(G.boss?1:0)+Math.min(45,7+Math.floor(w*.32));G.total=G.toSpawn;G.spawnT=0;
-  toast(G.boss?`Vague ${w} · BOSS`:`Vague ${w}`,G.boss);if(G.boss)snd(90,.6,'sawtooth',.06,60)}
+function startWave(){const w=G.wave;G.boss=w%5===0||w===G.nw;G.toSpawn=(G.boss?1:0)+Math.min(40,6+Math.floor(w*.5)+G.L);G.total=G.toSpawn;G.spawnT=0;
+  toast(G.boss?`Vague ${w}/${G.nw} · BOSS`:`Vague ${w}/${G.nw}`,G.boss);if(G.boss)snd(90,.6,'sawtooth',.06,60)}
 const ED={n:{hp:1,v:1,r:12,gold:1,dmg:1,col:'#ff5e7a'},f:{hp:.6,v:1.75,r:9,gold:.9,dmg:1,col:'#ffe14d'},t:{hp:3.5,v:.6,r:17,gold:2.2,dmg:2,col:'#ff8a3e',arm:.4},
   s:{hp:1.6,v:.9,r:14,gold:1.4,dmg:1,col:'#ff6ee8',split:1},h:{hp:1.5,v:.8,r:13,gold:2,dmg:1,col:'#5dffa0',heal:1},m:{hp:.35,v:1.6,r:7,gold:.3,dmg:1,col:'#ff6ee8'},
   b:{hp:18,v:.42,r:30,gold:25,dmg:5,col:'#ff3ea5',arm:.25,boss:1}};
-function mk(t,x,y,w){const D=DIFF[curDiff],E=ED[t],k=1.088**(w-1)*(1+w*.015)*D.hp*(t==='b'?1+w/60:1),base=(lineY-fieldTop)/9*(1+Math.min(w,300)*.0035)*D.sp;
+function mk(t,x,y,w){const E=ED[t],L=G.L,k=(1.092+L*.003)**(w-1)*(1+w*.02)*LM(L)*(t==='b'?1+w/20:1),base=(lineY-fieldTop)/9*(1+w*.006)*(1+(L-1)*.025);
   return{t,x,y,hp:E.hp*k,max:E.hp*k,v:E.v*base,r:E.r,E,slow:0,ph:Math.random()*6,cd:3}}
+const LM=L=>1.24**(L-1);
 function spawn(){const w=G.wave;let t='n';
   if(G.boss&&G.toSpawn===1)t='b';else{const r=Math.random();
-    if(w>=25&&r<.1)t='h';else if(w>=15&&r<.24)t='s';else if(w>=8&&r<.4)t='t';else if(w>=4&&r<.6)t='f'}
+    const L=G.L;if(L>=5&&r<.1)t='h';else if(L>=3&&r<.24)t='s';else if(L>=2&&w>=3&&r<.4)t='t';else if(w>=3&&r<.6)t='f'}
   G.en.push(mk(t,30+Math.random()*(W-60),fieldTop-20,w))}
-const buyLvl=()=>1+Math.floor((G.wave-1)/11);
+const buyLvl=()=>1+Math.floor((G.wave-1)/8);
 const owned=()=>G.grid.filter(Boolean).length;
-const cost=()=>Math.ceil(8*1.13**owned()*2.15**(buyLvl()-1));
+const cost=()=>Math.ceil(8*1.06**G.buys*2.15**(buyLvl()-1));
 const sellV=t=>Math.ceil(4*2.15**(t.lvl-1));
 function buy(i){if(!G||state!=='play'||paused)return;const c=cost();if(G.coins<c)return toast('Pas assez de pièces');
   if(i==null||G.grid[i]){const free=G.grid.map((t,j)=>t?-1:j).filter(j=>j>=0);if(!free.length)return toast('Grille pleine : fusionne ou vends');i=free[Math.floor(Math.random()*free.length)]}
-  G.coins-=c;const d=S.deck.filter(k=>S.unl[k]);G.grid[i]={type:d[Math.floor(Math.random()*d.length)]||'laser',lvl:buyLvl(),cd:0,pop:1};snd(520,.07,'triangle',.06,780)}
+  G.coins-=c;G.buys++;const d=Object.keys(TT).filter(k=>TT[k].from<=G.L);G.grid[i]={type:d[Math.floor(Math.random()*d.length)],lvl:buyLvl(),cd:0,pop:1};snd(520,.07,'triangle',.06,780)}
 function sell(i){const t=G.grid[i];if(!t)return;const v=sellV(t);G.coins+=v;G.grid[i]=null;toast(`Vendue +◆ ${fmt(v)}`);snd(240,.08,'triangle',.05,160)}
 const cellXY=i=>({x:gx+(i%COLS)*cell+cell/2,y:gy+Math.floor(i/COLS)*cell+cell/2});
 function cellAt(x,y){const c=Math.floor((x-gx)/cell),r=Math.floor((y-gy)/cell);return c>=0&&c<COLS&&r>=0&&r<ROWS?r*COLS+c:-1}
-const dmgOf=t=>5*2.15**(t.lvl-1)*TT[t.type].m*(1+S.up.dmg*.15);
+const dmgOf=t=>5*2.15**(t.lvl-1)*TT[t.type].m*(1+S.up.dmg*.15)*(1+S.ars[t.type]*.2);
 function burst(x,y,n,col,sp){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=(sp||100)*(.5+Math.random());G.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,c:col})}}
 function hit(e,d,type){if(e.dead)return;const arm=type==='sniper'?0:(e.E.arm||0);e.hp-=d*(1-arm);if(type==='givre')e.slow=1.6;
   if(e.hp<=0){e.dead=true;G.kills++;S.st.kills++;G.coins+=e.E.gold*g(G.wave)*1.3*(1+S.up.loot*.1);
@@ -327,10 +333,10 @@ function hit(e,d,type){if(e.dead)return;const arm=type==='sniper'?0:(e.E.arm||0)
 function update(dt){if(!G)return;G.t+=dt;S.st.time+=dt;
   if(G.toSpawn>0){G.spawnT-=dt;if(G.spawnT<=0){spawn();G.toSpawn--;G.spawnT=Math.max(.2,.72-G.wave*.002)}}
   else if(!G.en.length){G.breakT-=dt;if(G.breakT<=0){const bonus=Math.ceil(3*g(G.wave)*(1+S.up.loot*.1));G.coins+=bonus;
-    if(G.wave>=MAXW)return finish(true);G.wave++;G.breakT=1.2;startWave()}}
+    if(G.wave>=G.nw)return finish(true);G.wave++;G.breakT=1.2;startWave()}}
   for(const e of G.en){if(e.dead)continue;const sl=e.slow>0?.55:1;e.slow-=dt;e.y+=e.v*sl*dt;e.x+=Math.sin(e.y*.03+e.ph)*20*dt;e.x=Math.max(e.r,Math.min(W-e.r,e.x));
     if(e.E.heal){e.cd-=dt;if(e.cd<=0){e.cd=1;for(const o of G.en)if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<90){o.hp=Math.min(o.max,o.hp+o.max*.06)}e.pulse=.4}}
-    if(e.E.boss){e.cd-=dt;if(e.cd<=0&&e.y<lineY-120){e.cd=3.5;for(let k=-1;k<=1;k+=2)G.en.push(mk('n',e.x+k*30,e.y+10,G.wave));burst(e.x,e.y,12,'#ff3ea5',90)}}
+    if(e.E.boss){e.cd-=dt;if(e.cd<=0&&e.y<lineY-120){e.cd=Math.max(1.8,3.5-G.L*.08);for(let k=-1;k<=1;k+=2)G.en.push(mk('n',e.x+k*30,e.y+10,G.wave));burst(e.x,e.y,12,'#ff3ea5',90)}}
     if(e.pulse)e.pulse-=dt;
     if(e.y>=lineY-e.r){e.dead=true;G.lives-=e.E.dmg;snd(110,.25,'sawtooth',.06,60);G.shake=8;if(G.lives<=0){G.lives=0;return finish(false)}}}
   const live=G.en.filter(e=>!e.dead);const near=live.slice().sort((a,b)=>b.y-a.y);
@@ -347,21 +353,26 @@ function update(dt){if(!G)return;G.t+=dt;S.st.time+=dt;
   fxStep(dt)}
 function fxStep(dt){if(!G)return;G.fx.forEach(f=>{if(!f.ring){f.x+=f.vx*dt;f.y+=f.vy*dt}f.l-=dt});G.fx=G.fx.filter(f=>f.l>0);
   G.beams.forEach(b=>b.l-=dt);G.beams=G.beams.filter(b=>b.l>0);G.shake=Math.max(0,G.shake-dt*30)}
-function hud(){if(!G)return;$('hW').textContent=`Vague ${G.wave}/${MAXW}`;$('hL').textContent=`♥ ${G.lives}`;$('hC').textContent=`◆ ${fmt(G.coins)}`;
+function hud(){if(!G)return;$('hW').textContent=`Niv. ${G.L} · ${G.wave}/${G.nw}`;$('hL').textContent=`♥ ${G.lives}`;$('hC').textContent=`◆ ${fmt(G.coins)}`;
   const c=cost();$('cost').textContent=`◆ ${fmt(c)} · niv. ${buyLvl()}`;$('buy').disabled=G.coins<c;
   $('pg').style.width=Math.min(100,(1-(G.toSpawn+G.en.length*.5)/Math.max(1,G.total))*100)+'%'}
-function finish(win){state='end';const w=win?MAXW:G.wave,D=DIFF[curDiff];
-  const earn=Math.floor((w*3+w*w/40+G.bosses*10+(win?2000:0))*D.cr);S.cr+=earn;S.st.earned+=earn;
-  const rec=w>S.best[curDiff];if(rec)S.best[curDiff]=w;save();
-  $('eT').textContent=win?'Victoire ! 500 vagues':'Base détruite';$('eD').textContent='Mode '+D.n;$('eW').textContent=w;$('eC').textContent='+'+fmt(earn);$('eK').textContent=fmt(G.kills);
-  const a=achReady();$('eRec').textContent=(rec?'Nouveau record ! ':`Record : vague ${S.best[curDiff]}. `)+(a?`${a} succès à récupérer.`:'');
+function finish(win){state='end';const L=G.L,maxL=10+S.up.hp*2;
+  const st=win?(G.lives>=maxL?3:G.lives>=maxL/2?2:1):0,prev=S.stars[L]||0,first=win&&S.unl===L;
+  let earn=Math.floor(G.wave*2*Math.sqrt(L)+G.bosses*8);if(win)earn+=first?60*L:20*L;if(st>prev)earn+=(st-prev)*15*L;
+  S.cr+=earn;S.st.earned+=earn;if(win){S.st.wins++;if(st>prev)S.stars[L]=st;if(S.unl===L)S.unl=L+1}save();
+  $('eT').textContent=win?(L===NL?'Campagne terminée !':`Niveau ${L} réussi !`):`Niveau ${L} perdu`;
+  $('eD').textContent=win?(first&&L<NL?`Niveau ${L+1} débloqué.`:'Bien joué.'):`Tu as tenu jusqu'à la vague ${G.wave} sur ${G.nw}.`;
+  $('eS').innerHTML=win?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':'';$('eS').classList.toggle('hide',!win);
+  $('eW').textContent=G.wave+'/'+G.nw;$('eC').textContent='+'+fmt(earn);$('eK').textContent=fmt(G.kills);
+  const a=achReady();$('eRec').textContent=a?`${a} succès à récupérer.`:'';
+  $('next').classList.toggle('hide',!(win&&L<NL));$('again').className=win&&L<NL?'ghost':'big';$('again').textContent=win?'Rejouer ce niveau':'Réessayer';
   setTimeout(()=>showM('mEnd',true),500);snd(win?660:160,.5,'triangle',.08,win?1320:60)}
 /* ---------- drawing ---------- */
 const hue=l=>(190+l*47)%360;
 function poly(x,y,r,n,rot){cx.beginPath();for(let i=0;i<n;i++){const a=rot+i*6.283/n;cx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}cx.closePath()}
 const TSH={laser:0,canon:1,givre:2,eclair:3,sniper:4};
-function drawTurret(t,x,y,s,now){const L=t.lvl,h=hue(L),col=`hsl(${h} 100% 62%)`,n=3+((L-1)%6),rings=Math.floor((L-1)/6),r=s*.3*(1+t.pop*.4),tc=TT[t.type].c;
-  cx.save();cx.shadowColor=col;cx.shadowBlur=14;cx.strokeStyle=col;cx.lineWidth=2.5;cx.fillStyle=`hsl(${h} 100% 50% / .18)`;
+function drawTurret(t,x,y,s,now){const L=t.lvl,h=hue(L),col=TT[t.type].c,n=3+((L-1)%6),rings=Math.floor((L-1)/6),r=s*.3*(1+t.pop*.4),tc=TT[t.type].c;
+  cx.save();cx.shadowColor=col;cx.shadowBlur=14;cx.strokeStyle=col;cx.lineWidth=2.5;cx.fillStyle=col+'2e';
   poly(x,y,r,n,-Math.PI/2+now/2000);cx.fill();cx.stroke();
   for(let k=1;k<=Math.min(rings,3);k++){cx.lineWidth=1.2;poly(x,y,r+k*4,n,-Math.PI/2+now/2000);cx.stroke()}
   cx.shadowBlur=0;cx.fillStyle=tc;cx.strokeStyle=tc;cx.lineWidth=2;const q=s*.1;
@@ -401,7 +412,7 @@ function draw(now,dt){cx.save();if(G&&G.shake&&state!=='menu')cx.translate((Math
     cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
     const d=G.drag,dt0=d&&G.grid[d.from];
     G.grid.forEach((t,i)=>{if(!t||(d&&d.from===i))return;const p=cellXY(i);
-      if(dt0&&t.lvl===dt0.lvl&&t.type===dt0.type){cx.fillStyle='rgba(62,240,255,.14)';cx.fillRect(p.x-cell/2+3,p.y-cell/2+3,cell-6,cell-6)}
+      if(dt0&&t.lvl===dt0.lvl&&t.type===dt0.type){cx.fillStyle='rgba(62,240,255,.22)';cx.fillRect(p.x-cell/2+3,p.y-cell/2+3,cell-6,cell-6)}
       drawTurret(t,p.x,p.y,cell,now)});
     if(dt0){const on=d.y-cell*.3<lineY;cx.fillStyle=on?'rgba(255,62,165,.18)':'rgba(255,62,165,.06)';cx.fillRect(0,lineY-46,W,46);
       cx.fillStyle='#ff3ea5';cx.font='700 15px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
@@ -416,7 +427,7 @@ function drop(e){if(!G||!G.drag)return;const d=G.drag;G.drag=null;const a=G.grid
   if(j<0&&y<lineY){sell(d.from);return}
   if(j<0||j===d.from)return;const b=G.grid[j];
   if(b&&b.lvl===a.lvl&&b.type===a.type){b.lvl++;b.pop=1;b.cd=0;G.grid[d.from]=null;G.merges++;S.st.merges++;if(b.lvl>S.st.maxLvl)S.st.maxLvl=b.lvl;
-    const p=cellXY(j);for(let k=0;k<18;k++){const an=k/18*6.28;G.fx.push({x:p.x,y:p.y,vx:Math.cos(an)*160,vy:Math.sin(an)*160,l:.5,c:`hsl(${hue(b.lvl)} 100% 65%)`})}
+    const p=cellXY(j);for(let k=0;k<18;k++){const an=k/18*6.28;G.fx.push({x:p.x,y:p.y,vx:Math.cos(an)*160,vy:Math.sin(an)*160,l:.5,c:TT[b.type].c})}
     snd(440+b.lvl*30,.18,'triangle',.07,880+b.lvl*40)}
   else{G.grid[j]=a;G.grid[d.from]=b;snd(300,.05,'triangle',.04)}}
 cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',()=>{if(G)G.drag=null});
@@ -425,12 +436,12 @@ addEventListener('gesturestart',e=>e.preventDefault());
 let toastT;function toast(s,boss){const t=$('toast');t.textContent=s;t.className='toast on'+(boss?' boss':'');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1500)}
 $('buy').onclick=()=>{audio();buy(null)};
 $('spd').onclick=()=>{speed=speed%3+1;$('spd').textContent='x'+speed};
-function pause(){if(state!=='play')return;paused=true;$('pInfo').textContent=`Mode ${DIFF[curDiff].n} · vague ${G.wave} · ${G.lives} vies`;showM('mPause',true)}
+function pause(){if(state!=='play')return;paused=true;$('pInfo').textContent=`Niveau ${G.L} · vague ${G.wave}/${G.nw} · ${G.lives} vies`;showM('mPause',true)}
 $('pause').onclick=pause;
 $('resume').onclick=()=>{paused=false;showM('mPause',false)};
-$('restart').onclick=()=>{showM('mPause',false);start(curDiff)};
+$('restart').onclick=()=>{showM('mPause',false);start(curL)};
 $('quit').onclick=()=>{showM('mPause',false);paused=false;finish(false)};
-$('again').onclick=()=>start(curDiff);
+$('again').onclick=()=>start(curL);$('next').onclick=()=>start(curL+1);
 $('endUp').onclick=()=>{showM('mEnd',false);G=null;go('sUp')};
 $('endHome').onclick=()=>{showM('mEnd',false);G=null;go('sHome')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play'&&!paused)pause();save()}});
@@ -441,7 +452,7 @@ let last=0,saveT=0;function loop(now){const dt=Math.min(.05,(now-(last||now))/10
   draw(now,dt);requestAnimationFrame(loop)}
 layout();go('sHome');requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(location.search.includes('dev'))window.__fn=()=>({G,S,cost,buyLvl,sell,update,start,get state(){return state}});
+if(location.search.includes('dev'))window.__fn=()=>({G,S,cost,buyLvl,sell,update,start,finish,get state(){return state}});
 }
 </script>
 </body>
