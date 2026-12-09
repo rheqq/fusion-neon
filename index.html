@@ -211,10 +211,10 @@ const COLS=5,ROWS=3,NL=20,nW=L=>10+2*(L-1);
 const TT={
  mitra:{n:'Mitrailleur',c:'#3ef0ff',m:1,r:2,from:1,pw:'Rafale rapide sur l\'ennemi le plus avancé.'},
  roquette:{n:'Lance-roquettes',c:'#ffb13e',m:1.6,r:.6,from:1,pw:'Roquettes qui explosent et touchent tous les ennemis autour.'},
- cryo:{n:'Cryo',c:'#9fd8ff',m:.5,r:1.2,from:2,pw:'Éclats de glace qui ralentissent de moitié pendant 2 s.'},
- foudre:{n:'Foudre',c:'#d58cff',m:.55,r:1,from:3,pw:'Arc électrique qui rebondit sur 3 ennemis, plus tous les 5 niveaux.'},
+ cryo:{n:'Cryo',c:'#dff3ff',m:.5,r:1.2,from:2,pw:'Éclats de glace qui ralentissent de moitié pendant 2 s.'},
+ foudre:{n:'Foudre',c:'#a66bff',m:.55,r:1,from:3,pw:'Arc électrique qui rebondit sur 3 ennemis, plus tous les 5 niveaux.'},
  sniper:{n:'Sniper',c:'#7dff9a',m:4.5,r:.3,from:5,pw:'Énorme tir sur l\'ennemi le plus résistant, ignore l\'armure et les boucliers.'},
- flamme:{n:'Lance-flammes',c:'#ff5a3c',m:.3,r:3,from:7,pw:'Enflamme la cible et ses voisins : dégâts continus pendant 2 s.'},
+ flamme:{n:'Lance-flammes',c:'#ff4a2a',m:.3,r:3,from:7,pw:'Enflamme la cible et ses voisins : dégâts continus pendant 2 s.'},
  aimant:{n:'Aimant',c:'#ff3ea5',m:.4,r:.6,from:9,pw:'Onde magnétique qui repousse les ennemis vers le haut.'},
  boost:{n:'Booster',c:'#ffe14d',m:0,r:0,from:11,pw:'Ne tire pas, mais booste les dégâts des robots voisins (+20 %, +4 % par niveau).'}};
 const KEYS=Object.keys(TT);
@@ -303,10 +303,16 @@ function drawWeapon(c,type,tier,col,now){const metal='#4a5480',dark='#1d2240';c.
 const PORT={};function portraits(){for(const k of KEYS){const o=document.createElement('canvas');o.width=o.height=128;const c=o.getContext('2d');drawRobot(c,k,7,64,72,165,0,0,false,0);PORT[k]=o.toDataURL()}}
 /* ---------- layout ---------- */
 let W,H,DPR,cell,gx,gy,lineY,fieldTop;
-function layout(){DPR=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+let CR={left:0,top:0};
+function layout(){DPR=Math.min(devicePixelRatio||1,3);const r=cv.getBoundingClientRect();CR=r;W=Math.round(r.width)||innerWidth;H=Math.round(r.height)||innerHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cx.setTransform(DPR,0,0,DPR,0,0);
   const pr=getComputedStyle($('probe')),st=parseFloat(pr.paddingTop)||0,sb=parseFloat(pr.paddingBottom)||0;
-  cell=Math.min((W-24)/COLS,80,(H*.34)/ROWS);gx=(W-cell*COLS)/2;gy=H-sb-10-48-14-cell*ROWS;lineY=gy-14;fieldTop=st+58}
-addEventListener('resize',layout);
+  const br=document.querySelector('.bar').getBoundingClientRect();const bottom=br.height>0?br.top-r.top:H-sb-10-48;
+  cell=Math.min((W-24)/COLS,80,(H*.34)/ROWS);gx=(W-cell*COLS)/2;gy=bottom-12-cell*ROWS;lineY=gy-14;fieldTop=st+58}
+const relayout=()=>{layout();setTimeout(layout,250);setTimeout(layout,800)};
+addEventListener('resize',relayout);addEventListener('orientationchange',relayout);addEventListener('pageshow',relayout);
+if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
+const px=e=>e.clientX-CR.left,py=e=>e.clientY-CR.top;
 /* ---------- screens ---------- */
 const SCR=['sHome','sLvl','sUp','sArs','sAch','sStat','sHow','sSet','sCred'];
 let state='menu',G=null,speed=1,paused=false,curL=1;
@@ -365,7 +371,7 @@ const maxLives=()=>6+S.up.hp;
 function start(L){curL=L;G={L,nw:nW(L),wave:1,lives:maxLives(),coins:Math.ceil((32+S.up.start*25)*1.15**(L-1)),grid:Array(COLS*ROWS).fill(null),en:[],fx:[],beams:[],pr:[],nums:[],
   toSpawn:0,total:1,spawnT:0,breakT:1.5,bosses:0,kills:0,merges:0,buys:0,drag:null,sel:null,shake:0,t:0};
   speed=S.spd;$('spd').textContent='x'+speed;state='play';paused=false;SCR.forEach(s=>$(s).classList.add('hide'));['mEnd','mPause'].forEach(m=>showM(m,false));
-  document.body.classList.add('playing');S.st.runs++;save();startWave();snd(440,.2,'triangle',.06,880)}
+  document.body.classList.add('playing');layout();setTimeout(layout,300);S.st.runs++;save();startWave();snd(440,.2,'triangle',.06,880)}
 function startWave(){const w=G.wave;G.final=w===G.nw;G.boss=w%5===0||G.final;G.toSpawn=(G.boss?1:0)+Math.min(42,5+Math.floor(w*.55)+G.L*1.5|0);G.total=G.toSpawn;G.spawnT=0;
   G.bossKind=G.final?'titan':BOSSES[(Math.floor(w/5)-1+G.L)%4].k;
   toast(G.final?`Vague finale · TITAN`:G.boss?`Vague ${w}/${G.nw} · ${BOSSES.find(b=>b.k===G.bossKind).n.toUpperCase()}`:`Vague ${w}/${G.nw}`,G.boss);if(G.boss)snd(90,.6,'sawtooth',.06,60)}
@@ -527,7 +533,7 @@ function draw(now,dt){cx.save();if(G&&G.shake&&state!=='menu')cx.translate((Math
       const b=boostAt(i);if(b>0&&t.type!=='boost'){cx.fillStyle='rgba(255,225,77,.08)';cx.fillRect(p.x-cell/2+3,p.y-cell/2+3,cell-6,cell-6)}
       drawRobot(cx,t.type,t.lvl,p.x,p.y+2,cell*.95,t.aim,now,t.off>0,t.pop);badge(t,p.x+cell*.32,p.y+cell*.34)});
     if(G.sel&&G.sel.l>0&&G.grid[G.sel.i])info(G.grid[G.sel.i],G.sel.i);
-    if(dt0){const on=d.y-cell*.3<lineY;cx.fillStyle=on?'rgba(255,62,165,.18)':'rgba(255,62,165,.06)';cx.fillRect(0,lineY-46,W,46);
+    if(dt0){const on=d.y<lineY;cx.fillStyle=on?'rgba(255,62,165,.18)':'rgba(255,62,165,.06)';cx.fillRect(0,lineY-46,W,46);
       cx.fillStyle='#ff3ea5';cx.font='700 15px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
       cx.fillText(`Lâche ici pour vendre (+◆ ${fmt(sellV(dt0))})`,W/2,lineY-23);drawRobot(cx,dt0.type,dt0.lvl,d.x,d.y-cell*.3,cell*1.1,0,now,false,0)}}
   cx.restore()}
@@ -539,19 +545,20 @@ function info(t,i){const T=TT[t.type],y=lineY-64,dps=t.type==='boost'?0:baseDmg(
   cx.fillText(`${T.n} · niv. ${t.lvl}`+(t.type==='boost'?` · boost +${Math.round((.2+t.lvl*.04)*(1+S.ars.boost*.2)*100)} %`:` · ${fmt(dps)} dégâts/s`),24,y+22);
   cx.fillStyle='#c9d2f0';cx.font='500 12px "Chakra Petch",sans-serif';cx.fillText(T.pw.length>58?T.pw.slice(0,56)+'…':T.pw,24,y+42);cx.globalAlpha=1}
 /* ---------- input ---------- */
-cv.addEventListener('pointerdown',e=>{audio();if(state!=='play'||!G||paused)return;const i=cellAt(e.clientX,e.clientY);if(i<0)return;
-  if(G.grid[i]){G.drag={from:i,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}}else buy(i)});
-cv.addEventListener('pointermove',e=>{if(G&&G.drag){G.drag.x=e.clientX;G.drag.y=e.clientY;if(Math.hypot(e.clientX-G.drag.x0,e.clientY-G.drag.y0)>10)G.drag.moved=true}});
-function drop(e){if(!G||!G.drag)return;const d=G.drag;G.drag=null;const a=G.grid[d.from];if(!a||state!=='play')return;
-  if(!d.moved){G.sel={i:d.from,l:2.5};snd(700,.04,'triangle',.03);return}
-  const y=e.clientY-cell*.3;let j=cellAt(e.clientX,y);if(j<0)j=cellAt(e.clientX,e.clientY);
-  if(j<0&&y<lineY){sell(d.from);return}
-  if(j<0||j===d.from)return;const b=G.grid[j];
+cv.addEventListener('pointerdown',e=>{audio();if(state!=='play'||!G||paused||G.drag)return;const x=px(e),y=py(e),i=cellAt(x,y);if(i<0)return;
+  if(G.grid[i]){G.drag={from:i,id:e.pointerId,x,y,x0:x,y0:y,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}}else buy(i)});
+cv.addEventListener('pointermove',e=>{if(G&&G.drag&&e.pointerId===G.drag.id){const x=px(e),y=py(e);G.drag.x=x;G.drag.y=y;if(Math.hypot(x-G.drag.x0,y-G.drag.y0)>10)G.drag.moved=true}});
+function drop(e){if(!G||!G.drag||e.pointerId!==G.drag.id)return;const d=G.drag;G.drag=null;const a=G.grid[d.from];if(!a||state!=='play')return;
+  const x=px(e),y=py(e);if(!d.moved){G.sel={i:d.from,l:2.5};snd(700,.04,'triangle',.03);return}
+  const ok=t=>t&&t.lvl===a.lvl&&t.type===a.type;
+  const cand=[cellAt(x,y),cellAt(x,y-cell*.3),cellAt(x,y-cell*.5)].filter((c,k,A)=>c>=0&&c!==d.from&&A.indexOf(c)===k);
+  if(!cand.length){if(y<lineY)sell(d.from);return}
+  const j=cand.find(c=>ok(G.grid[c]))??cand[0];const b=G.grid[j];
   if(b&&b.lvl===a.lvl&&b.type===a.type){b.lvl++;b.pop=1;b.cd=0;b.off=0;G.grid[d.from]=null;G.merges++;S.st.merges++;if(b.lvl>S.st.maxLvl)S.st.maxLvl=b.lvl;
     const p=cellXY(j);for(let k=0;k<20;k++){const an=k/20*6.28;G.fx.push({x:p.x,y:p.y,vx:Math.cos(an)*170,vy:Math.sin(an)*170,l:.5,c:TT[b.type].c})}
     if(b.lvl%3===1&&b.lvl>1)toast(`${TT[b.type].n} évolue !`);G.sel={i:j,l:2};snd(440+b.lvl*30,.18,'triangle',.07,880+b.lvl*40)}
   else{G.grid[j]=a;G.grid[d.from]=b;snd(300,.05,'triangle',.04)}}
-cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',()=>{if(G)G.drag=null});
+cv.addEventListener('pointerup',drop);const fake=e=>{const d=G.drag;drop({pointerId:d.id,clientX:d.x+CR.left,clientY:d.y+CR.top})};cv.addEventListener('lostpointercapture',e=>{if(G&&G.drag&&e.pointerId===G.drag.id)fake(e)});cv.addEventListener('pointercancel',e=>{if(G&&G.drag&&e.pointerId===G.drag.id)fake(e)});
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr,.card'))e.preventDefault()},{passive:false});
 addEventListener('gesturestart',e=>e.preventDefault());
 let toastT;function toast(s,boss){const t=$('toast');t.textContent=s;t.className='toast on'+(boss?' boss':'');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600)}
@@ -571,7 +578,7 @@ let last=0,saveT=0;function loop(now){const dt=Math.min(.05,(now-(last||now))/10
   if(state==='play'&&!paused){for(let s=0;s<speed&&state==='play';s++)update(dt);hud()}else if(state==='end')fxStep(dt);
   saveT+=dt;if(saveT>10){saveT=0;save()}
   draw(now,dt);requestAnimationFrame(loop)}
-portraits();layout();go('sHome');requestAnimationFrame(loop);
+portraits();relayout();go('sHome');requestAnimationFrame(loop);
 if(document.fonts)document.fonts.ready.then(()=>{portraits()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(location.search.includes('dev'))window.__fn=()=>({G,S,cost,buyLvl,sell,update,start,finish,get state(){return state}});
